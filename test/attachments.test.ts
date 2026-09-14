@@ -7,6 +7,7 @@ import {
   kindOf,
   parseAttachments,
   parseReferences,
+  parseSkillBlock,
   segment,
   toAttachment,
   urlsIn,
@@ -96,5 +97,29 @@ describe("stripPromptBlocks", () => {
     expect(stripPromptBlocks(text)).toBe('fix this $01a08eb2 ("debug")');
     expect(stripPromptBlocks("<attachments>\nfolder /x\n</attachments>")).toBe("");
     expect(stripPromptBlocks("plain")).toBe("plain");
+  });
+});
+
+describe("parseSkillBlock", () => {
+  const block = (args = "") =>
+    `<skill name="deploy-check" location="/w/skills/deploy-check/SKILL.md">\n# Deploy check\n\nRun the probes.\n</skill>${args ? `\n\n${args}` : ""}`;
+  it("folds Pi's expanded skill back into the typed command", () => {
+    const r = parseSkillBlock(block());
+    expect(r.body).toBe("/deploy-check");
+    expect(r.skill).toEqual({
+      name: "deploy-check",
+      location: "/w/skills/deploy-check/SKILL.md",
+      text: "# Deploy check\n\nRun the probes.",
+    });
+  });
+  it("keeps trailing arguments the user typed after the command", () => {
+    expect(parseSkillBlock(block("region eu")).body).toBe("/deploy-check region eu");
+  });
+  it("leaves ordinary messages alone, even ones mentioning <skill", () => {
+    expect(parseSkillBlock('what does <skill name="x"> mean?')).toEqual({ body: 'what does <skill name="x"> mean?' });
+  });
+  it("titles a skill session by the command, not the SKILL.md heading", () => {
+    expect(stripPromptBlocks(block("region eu"))).toBe("/deploy-check region eu");
+    expect(stripPromptBlocks(`${block()}\n\n<attachments>\nfile   /x/a.txt\n</attachments>`)).toBe("/deploy-check");
   });
 });
