@@ -1,32 +1,32 @@
 import { describe, expect, it } from "vitest";
 import { collapseLinks, expandLinks, linkDisplay } from "../src/renderer/links";
 
-const lark = "https://tracker.example.com/web-team/open_tickets/homepage";
+const long = "https://tracker.example.com/web-team/open_tickets/homepage";
 
 describe("linkDisplay", () => {
   it("keeps a short path whole and squeezes a long one to its last segment", () => {
     expect(linkDisplay("https://www.example.com/docs")).toBe("🔗example.com/docs");
-    expect(linkDisplay(lark)).toBe("🔗tracker.example.com/…/homepage");
+    expect(linkDisplay(long)).toBe("🔗tracker.example.com/…/homepage");
     expect(linkDisplay("https://a.dev/?q=1#x")).toBe("🔗a.dev");
   });
 });
 
 describe("collapseLinks", () => {
   it("folds a URL only once whitespace follows it, and moves the caret with it", () => {
-    const typing = collapseLinks(`see ${lark}`, [], { caret: 4 + lark.length });
-    expect(typing.text).toBe(`see ${lark}`);
+    const typing = collapseLinks(`see ${long}`, [], { caret: 4 + long.length });
+    expect(typing.text).toBe(`see ${long}`);
     expect(typing.added).toEqual([]);
 
-    const left = collapseLinks(`see ${lark} ok`, [], { caret: 4 + lark.length + 1 });
+    const left = collapseLinks(`see ${long} ok`, [], { caret: 4 + long.length + 1 });
     expect(left.text).toBe("see 🔗tracker.example.com/…/homepage ok");
     expect(left.caret).toBe("see 🔗tracker.example.com/…/homepage ".length);
-    expect(left.added).toEqual([{ display: "🔗tracker.example.com/…/homepage", href: lark }]);
+    expect(left.added).toEqual([{ display: "🔗tracker.example.com/…/homepage", href: long }]);
   });
 
   it("folds everything in a paste", () => {
-    const r = collapseLinks(`${lark}\nand https://a.dev/x`, [], { all: true });
+    const r = collapseLinks(`${long}\nand https://a.dev/x`, [], { all: true });
     expect(r.text).toBe("🔗tracker.example.com/…/homepage\nand 🔗a.dev/x");
-    expect(r.added.map((l) => l.href)).toEqual([lark, "https://a.dev/x"]);
+    expect(r.added.map((l) => l.href)).toEqual([long, "https://a.dev/x"]);
   });
 
   /** A URL may carry "$&" or "$$", which `String.replace` would expand from a replacement string. */
